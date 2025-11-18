@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Flower2, Heart, Trophy, Sparkles, ArrowLeft } from "lucide-react";
+import { Flower2, Trophy, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 

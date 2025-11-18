@@ -127,7 +127,7 @@ export default function Home() {
             <Heart className="fill-pink-500 text-pink-500 animate-pulse" size={48} />
           </h1>
           <p className="text-2xl md:text-3xl text-pink-700 font-medium">
-            Darren Mae from Surigao del Sur
+            Daren Mae from Surigao del Sur
           </p>
           <p className="text-lg md:text-xl text-pink-600 max-w-2xl mx-auto">
             The cutest girl in all of Mindanao, Philippines 💕

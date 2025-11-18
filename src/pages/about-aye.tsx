@@ -77,7 +77,7 @@ export default function AboutAye() {
             <Heart className="fill-pink-500 text-pink-500 animate-pulse" size={48} />
           </h1>
           <p className="text-2xl text-pink-700 font-medium">
-            Darren Mae - The Cutest Girl from Surigao del Sur
+            Daren Mae - The Cutest Girl from Surigao del Sur
           </p>
           <motion.div
             className="mt-6 text-lg text-pink-600"

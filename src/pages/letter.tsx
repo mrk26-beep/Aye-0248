@@ -102,7 +102,7 @@ export default function Letter() {
 
               <p>
                 From the moment I thought of you, I knew you were someone truly special.
-                You are Darren Mae, the cutest girl from Surigao del Sur, Mindanao, Philippines,
+                You are Daren Mae, the cutest girl from Surigao del Sur, Mindanao, Philippines,
                 and this entire website is a testament to just how wonderful you are.
               </p>
 

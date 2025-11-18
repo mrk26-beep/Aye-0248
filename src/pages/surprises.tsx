@@ -6,7 +6,7 @@ import { useState } from "react";
 export default function Surprises() {
   const navigate = useNavigate();
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
-  const [lastSound, setLastSound] = useState<number>(0);
+  const [, setLastSound] = useState<number>(0);
 
   const surprises = [
     {
