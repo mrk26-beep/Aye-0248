@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Flower2, Trophy, Sparkles } from "lucide-react";
+import { Flower2, Trophy, Sparkles, Heart, MapPin, Mountain, Waves, Ship, Bus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 
@@ -46,19 +46,25 @@ export default function Games() {
               </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
               {[
+                {
+                  id: "maze-adventure",
+                  title: "🗺️ Journey to Love",
+                  desc: "Travel from Surigao to Lipa!",
+                  color: "from-pink-400 to-rose-400",
+                },
                 {
                   id: "flower-click",
                   title: "🌸 Click the Flower",
                   desc: "Click as many lilies as you can!",
-                  color: "from-pink-400 to-rose-400",
+                  color: "from-rose-400 to-pink-400",
                 },
                 {
                   id: "memory",
                   title: "🧠 Lily Memory",
                   desc: "Match the lily pairs!",
-                  color: "from-rose-400 to-pink-500",
+                  color: "from-pink-400 to-pink-500",
                 },
                 {
                   id: "quiz",
@@ -90,6 +96,8 @@ export default function Games() {
               ))}
             </div>
           </>
+        ) : activeGame === "maze-adventure" ? (
+          <MazeAdventureGame />
         ) : activeGame === "flower-click" ? (
           <FlowerClickGame />
         ) : activeGame === "memory" ? (
@@ -99,6 +107,336 @@ export default function Games() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+type CellType = 'path' | 'wall' | 'water' | 'mountain' | 'city' | 'transport' | 'lily' | 'start' | 'finish';
+
+interface Cell {
+  type: CellType;
+  label?: string;
+}
+
+function MazeAdventureGame() {
+  const GRID_SIZE = 20;
+  const [playerPos, setPlayerPos] = useState({ x: 1, y: 18 });
+  const [collectedLilies, setCollectedLilies] = useState(0);
+  const [gameWon, setGameWon] = useState(false);
+  const [moves, setMoves] = useState(0);
+  const [hasTransport, setHasTransport] = useState(false);
+  const [message, setMessage] = useState("Use WASD or Arrow Keys to move. Collect lilies to overcome obstacles!");
+
+  const createMaze = (): Cell[][] => {
+    const maze: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
+      Array(GRID_SIZE).fill(null).map(() => ({ type: 'path' as CellType }))
+    );
+
+    maze[18][1] = { type: 'start', label: '🏠 Surigao del Sur' };
+    maze[1][18] = { type: 'finish', label: '💕 Lipa, Batangas' };
+
+    for (let i = 3; i < 18; i++) {
+      maze[i][5] = { type: 'wall' };
+      maze[i][10] = { type: 'wall' };
+      maze[i][15] = { type: 'wall' };
+    }
+    maze[8][5] = { type: 'path' };
+    maze[12][10] = { type: 'path' };
+    maze[6][15] = { type: 'path' };
+
+    for (let j = 5; j < 15; j++) {
+      maze[5][j] = { type: 'water', label: '🌊 Sea' };
+      maze[10][j] = { type: 'mountain', label: '⛰️ Mountains' };
+    }
+    maze[5][8] = { type: 'transport', label: '⛴️ Ferry' };
+    maze[10][12] = { type: 'transport', label: '🚌 Bus' };
+
+    maze[15][3] = { type: 'city', label: '🏙️ Manila' };
+    maze[7][7] = { type: 'city', label: '🌴 Cebu' };
+    maze[12][16] = { type: 'city', label: '🌆 Batangas' };
+    maze[3][12] = { type: 'city', label: '🏞️ Baguio' };
+
+    const lilyPositions = [
+      [16, 8], [14, 2], [11, 7], [8, 13], [6, 4],
+      [4, 9], [9, 18], [13, 14], [7, 16], [2, 6],
+      [17, 12], [5, 17], [3, 3]
+    ];
+    lilyPositions.forEach(([x, y]) => {
+      if (maze[x][y].type === 'path') {
+        maze[x][y] = { type: 'lily', label: '🌸' };
+      }
+    });
+
+    return maze;
+  };
+
+  const [maze] = useState(createMaze());
+
+  const canMove = (x: number, y: number): boolean => {
+    if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return false;
+    const cell = maze[y][x];
+    
+    if (cell.type === 'wall') return false;
+    if (cell.type === 'water' && collectedLilies < 3) {
+      setMessage("❌ Need 3 lilies to cross the sea! Current: " + collectedLilies);
+      return false;
+    }
+    if (cell.type === 'mountain' && collectedLilies < 5) {
+      setMessage("❌ Need 5 lilies to cross the mountains! Current: " + collectedLilies);
+      return false;
+    }
+    return true;
+  };
+
+  const movePlayer = (dx: number, dy: number) => {
+    const newX = playerPos.x + dx;
+    const newY = playerPos.y + dy;
+
+    if (canMove(newX, newY)) {
+      setPlayerPos({ x: newX, y: newY });
+      setMoves(moves + 1);
+
+      const cell = maze[newY][newX];
+      if (cell.type === 'lily') {
+        setCollectedLilies(prev => prev + 1);
+        setMessage("✨ Collected a lily! Total: " + (collectedLilies + 1));
+        maze[newY][newX] = { type: 'path' };
+      } else if (cell.type === 'transport') {
+        setHasTransport(true);
+        setMessage("🚗 Got transport! Moving is easier now!");
+      } else if (cell.type === 'city') {
+        setMessage("🏙️ Welcome to " + (cell.label || "a city") + "!");
+      } else if (cell.type === 'finish') {
+        setGameWon(true);
+        setMessage("💕 You made it to Lipa! True love awaits! 💕");
+      } else if (cell.type === 'water') {
+        setMessage("🌊 Sailing across the sea...");
+      } else if (cell.type === 'mountain') {
+        setMessage("⛰️ Climbing through the mountains...");
+      } else {
+        setMessage("Keep going! Collect lilies to overcome obstacles!");
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (gameWon) return;
+      
+      switch (e.key.toLowerCase()) {
+        case 'arrowup':
+        case 'w':
+          e.preventDefault();
+          movePlayer(0, -1);
+          break;
+        case 'arrowdown':
+        case 's':
+          e.preventDefault();
+          movePlayer(0, 1);
+          break;
+        case 'arrowleft':
+        case 'a':
+          e.preventDefault();
+          movePlayer(-1, 0);
+          break;
+        case 'arrowright':
+        case 'd':
+          e.preventDefault();
+          movePlayer(1, 0);
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [playerPos, collectedLilies, gameWon]);
+
+  const resetGame = () => {
+    setPlayerPos({ x: 1, y: 18 });
+    setCollectedLilies(0);
+    setGameWon(false);
+    setMoves(0);
+    setHasTransport(false);
+    setMessage("Use WASD or Arrow Keys to move. Collect lilies to overcome obstacles!");
+  };
+
+  const getCellStyle = (cell: Cell) => {
+    switch (cell.type) {
+      case 'wall':
+        return 'bg-gray-600';
+      case 'water':
+        return 'bg-blue-300';
+      case 'mountain':
+        return 'bg-amber-700';
+      case 'city':
+        return 'bg-purple-300';
+      case 'transport':
+        return 'bg-yellow-300';
+      case 'lily':
+        return 'bg-pink-200';
+      case 'start':
+        return 'bg-green-400';
+      case 'finish':
+        return 'bg-gradient-to-br from-pink-400 via-rose-400 to-red-400 animate-pulse';
+      default:
+        return 'bg-white';
+    }
+  };
+
+  const getCellIcon = (cell: Cell) => {
+    switch (cell.type) {
+      case 'water':
+        return <Waves className="w-3 h-3 text-blue-600" />;
+      case 'mountain':
+        return <Mountain className="w-3 h-3 text-amber-900" />;
+      case 'city':
+        return <MapPin className="w-3 h-3 text-purple-600" />;
+      case 'transport':
+        return hasTransport ? <Bus className="w-3 h-3 text-yellow-700" /> : <Ship className="w-3 h-3 text-yellow-700" />;
+      case 'lily':
+        return <Flower2 className="w-3 h-3 text-pink-500" />;
+      case 'start':
+        return '🏠';
+      case 'finish':
+        return '💕';
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="max-w-6xl mx-auto"
+    >
+      <h2 className="text-4xl font-bold text-pink-600 text-center mb-4">
+        🗺️ Journey to Love: Surigao to Lipa
+      </h2>
+      <p className="text-center text-pink-700 text-lg mb-6">
+        Help the girl reach her love in Lipa, Batangas! 💕
+      </p>
+
+      <div className="bg-white/90 backdrop-blur-sm rounded-3xl p-6 shadow-2xl border-2 border-pink-300 mb-6">
+        <div className="grid grid-cols-3 gap-4 text-center mb-4">
+          <div>
+            <div className="text-2xl font-bold text-pink-700">{collectedLilies}</div>
+            <div className="text-sm text-pink-600">🌸 Lilies</div>
+          </div>
+          <div>
+            <div className="text-2xl font-bold text-pink-700">{moves}</div>
+            <div className="text-sm text-pink-600">👣 Moves</div>
+          </div>
+          <div>
+            <div className="text-2xl font-bold text-pink-700">{hasTransport ? '✅' : '❌'}</div>
+            <div className="text-sm text-pink-600">🚗 Transport</div>
+          </div>
+        </div>
+        <div className="text-center text-pink-700 font-medium bg-pink-50 rounded-xl p-3">
+          {message}
+        </div>
+      </div>
+
+      {gameWon && (
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-3xl p-8 mb-6 text-center shadow-2xl"
+        >
+          <h3 className="text-4xl font-bold mb-4 flex items-center justify-center gap-3">
+            <Heart className="animate-pulse" size={40} />
+            You Made It! 
+            <Heart className="animate-pulse" size={40} />
+          </h3>
+          <p className="text-2xl mb-4">
+            Love conquers all distances! 💕
+          </p>
+          <p className="text-xl mb-6">
+            Completed in {moves} moves with {collectedLilies} lilies! 🌸
+          </p>
+          <motion.button
+            onClick={resetGame}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="px-8 py-4 bg-white text-pink-600 font-bold rounded-full shadow-lg"
+          >
+            Play Again!
+          </motion.button>
+        </motion.div>
+      )}
+
+      <div className="bg-white/90 backdrop-blur-sm rounded-3xl p-6 shadow-2xl border-2 border-pink-300">
+        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}>
+          {maze.map((row, y) =>
+            row.map((cell, x) => (
+              <div
+                key={`${x}-${y}`}
+                className={`aspect-square rounded-sm flex items-center justify-center text-xs relative transition-all ${getCellStyle(cell)} ${
+                  playerPos.x === x && playerPos.y === y ? 'ring-4 ring-pink-500 z-10' : ''
+                }`}
+              >
+                {playerPos.x === x && playerPos.y === y ? (
+                  <motion.div
+                    animate={{ scale: [1, 1.2, 1] }}
+                    transition={{ duration: 0.5, repeat: Infinity }}
+                    className="text-lg"
+                  >
+                    👧
+                  </motion.div>
+                ) : (
+                  getCellIcon(cell)
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-white border border-pink-300 rounded"></div>
+            <span className="text-pink-700">Path</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-gray-600 rounded"></div>
+            <span className="text-pink-700">Wall</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-blue-300 rounded"></div>
+            <span className="text-pink-700">🌊 Water (3 lilies)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-amber-700 rounded"></div>
+            <span className="text-pink-700">⛰️ Mountain (5 lilies)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-purple-300 rounded"></div>
+            <span className="text-pink-700">🏙️ City</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-yellow-300 rounded"></div>
+            <span className="text-pink-700">🚌 Transport</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-pink-200 rounded"></div>
+            <span className="text-pink-700">🌸 Lily</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-gradient-to-br from-pink-400 to-red-400 rounded"></div>
+            <span className="text-pink-700">💕 Finish</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 text-center">
+        <motion.button
+          onClick={resetGame}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className="px-8 py-4 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-full shadow-lg"
+        >
+          Restart Journey
+        </motion.button>
+      </div>
+    </motion.div>
   );
 }
 
