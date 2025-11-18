@@ -1,61 +1,25 @@
-import RequireAuth from "@/components/RequireAuth";
-import RequireAdmin from "@/components/RequireAdmin";
-import Billing from "@/pages/billing";
-import BillingSuccess from "@/pages/billing-success";
-import Chat from "@/pages/chat";
-import Dashboard from "@/pages/dashboard";
 import Home from "@/pages/home";
-import SignIn from "@/pages/sign-in";
-import SignUp from "@/pages/sign-up";
+import AboutAye from "@/pages/about-aye";
+import Music from "@/pages/music";
+import Surprises from "@/pages/surprises";
+import Games from "@/pages/games";
+import Questions from "@/pages/questions";
+import Letter from "@/pages/letter";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import EasterEgg from "@/components/EasterEgg";
 
 export function App() {
   return (
     <BrowserRouter>
+      <EasterEgg />
       <Routes>
         <Route path="/" element={<Home />} />
-
-        {/* Authentication routes */}
-        <Route path="/signin" element={<SignIn />} />
-        <Route path="/signup" element={<SignUp />} />
-
-        {/* Billing routes */}
-        <Route
-          path="/billing"
-          element={
-            <RequireAuth>
-              <Billing />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/billing/success"
-          element={
-            <RequireAuth>
-              <BillingSuccess />
-            </RequireAuth>
-          }
-        />
-
-        {/* Chat routes */}
-        <Route
-          path="/chat"
-          element={
-            <RequireAuth>
-              <Chat />
-            </RequireAuth>
-          }
-        />
-
-        {/* Admin Dashboard */}
-        <Route
-          path="/admin"
-          element={
-            <RequireAdmin>
-              <Dashboard />
-            </RequireAdmin>
-          }
-        />
+        <Route path="/about" element={<AboutAye />} />
+        <Route path="/music" element={<Music />} />
+        <Route path="/surprises" element={<Surprises />} />
+        <Route path="/games" element={<Games />} />
+        <Route path="/questions" element={<Questions />} />
+        <Route path="/letter" element={<Letter />} />
       </Routes>
     </BrowserRouter>
   );
